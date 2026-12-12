@@ -57,8 +57,8 @@ modules:
     sources:
       - type: git
         url: https://github.com/raspberrypi/rpi-imager.git
-        tag: v2.0.12
-        commit: 84b03d96cd4c390ebe475a4b5db5735e5535e9a6
+        tag: v2.1.0
+        commit: 59702384339f6096b9b84c98935384564a705fd1
         disable-submodules: true
         x-checker-data:
           type: git
