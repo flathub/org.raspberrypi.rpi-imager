@@ -47,10 +47,11 @@
  
  #include "file_operations_linux.h"
 +#include "flatpak-udisks2.h"
+ #include "linux_helper_file_operations.h"
  
  #include <fcntl.h>
- #include <unistd.h>
-@@ -272,1 +273,7 @@
+@@ -276,3 +277,9 @@
+   auto tryOpenWithFlags = [&](int extraFlags) -> FileError {
      int flags = O_RDWR | extraFlags;
 +    if (isBlockDevice && FlatpakUDisks::active()) {
 +      // Open once through the host, buffered initially. Direct I/O can be
@@ -58,6 +59,7 @@
 +      using_direct_io_ = false;
 +      return OpenInternal(path.c_str(), flags);
 +    }
+     // Track the O_DIRECT attempt locally: OpenInternal() starts with Close(),
 @@ -286,7 +293,7 @@
    // device), fall back to a shared open so the write still proceeds.
    FileError result = tryOpenWithFlags(isBlockDevice ? O_EXCL : 0);
@@ -272,3 +274,33 @@
      {
          emit error(tr("Cannot format device: insufficient permissions. Please run with elevated privileges (sudo)."));
          return;
+
+diff --git a/src/privileged_helper_diagnostic.cpp b/src/privileged_helper_diagnostic.cpp
+index 4d92d3b..004177e 100644
+--- a/src/privileged_helper_diagnostic.cpp
++++ b/src/privileged_helper_diagnostic.cpp
+@@ -20,7 +20,9 @@
+ #endif
+ 
+ #if defined(__linux__)
++#if defined(RPI_IMAGER_ENABLE_LINUX_HELPER)
+ #include "privileged_io/backends/linux_polkit.h"
++#endif
+ #include "privileged_io/backends/linux_embedded.h"
+ #include "privileged_io_glue.h"
+ #endif
+@@ -218,10 +220,13 @@ int runDiagnosticCore(priv::IPrivilegedWriter& backend,
+ #endif
+ #if defined(__linux__)
+         if (!bulk_ok) {
++#if defined(RPI_IMAGER_ENABLE_LINUX_HELPER)
+             if (auto* polkit = dynamic_cast<priv::backends::LinuxPolkitBackend*>(&backend)) {
+                 rc = doBulkRoundTrip(*polkit, open.value);
+                 bulk_ok = true;
+-            } else if (auto* embedded =
++            } else
++#endif
++            if (auto* embedded =
+                            dynamic_cast<priv::backends::LinuxEmbeddedBackend*>(&backend)) {
+                 rc = doBulkRoundTrip(*embedded, open.value);
+                 bulk_ok = true;

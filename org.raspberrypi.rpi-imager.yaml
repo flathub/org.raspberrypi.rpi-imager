@@ -22,9 +22,14 @@ modules:
       # exported Qt data (notably QCoreApplication::self) is not copy-relocated.
       cflags: -fPIC
       cxxflags: -fPIC
+      # Keep bundled static libraries from interposing on the runtime's copies.
+      # zlib 1.4 must not supply only part of libpng's system-zlib calls.
+      ldflags: -Wl,--exclude-libs,ALL
     config-opts:
       - -DENABLE_CHECK_VERSION:BOOL=OFF
       - -DENABLE_TELEMETRY:BOOL=OFF
+      # Host UDisks2 supplies authorized descriptors instead of a pkexec helper.
+      - -DRPI_IMAGER_DISABLE_LINUX_HELPER=ON
       - -DCMAKE_BUILD_TYPE=RelWithDebInfo
       - -DFETCHCONTENT_FULLY_DISCONNECTED=ON
       - -DGENERATE_TIMEZONES_FROM_IANA=OFF
@@ -38,6 +43,8 @@ modules:
       - -DFETCHCONTENT_SOURCE_DIR_LIBUSB=../_deps/libusb-src
       - -DFETCHCONTENT_SOURCE_DIR_CURL=../_deps/curl-src
       - -DFETCHCONTENT_SOURCE_DIR_LIBUSB=../_deps/libusb-src
+      - -DFETCHCONTENT_SOURCE_DIR_PROTOBUF=../_deps/protobuf-src
+      - -DFETCHCONTENT_SOURCE_DIR_ABSEIL-CPP=../_deps/abseil-cpp-src
     buildsystem: cmake-ninja
     builddir: true
     subdir: src
@@ -51,14 +58,17 @@ modules:
       - install -Dm644 ../_deps/zlib-src/LICENSE "${FLATPAK_DEST}/share/licenses/${FLATPAK_ID}/zlib/LICENSE"
       - install -Dm644 ../_deps/libarchive-src/COPYING "${FLATPAK_DEST}/share/licenses/${FLATPAK_ID}/libarchive/COPYING"
       - install -Dm644 ../_deps/curl-src/COPYING "${FLATPAK_DEST}/share/licenses/${FLATPAK_ID}/curl/COPYING"
+      - install -Dm644 ../_deps/protobuf-src/LICENSE "${FLATPAK_DEST}/share/licenses/${FLATPAK_ID}/protobuf/LICENSE"
+      - install -Dm644 ../_deps/protobuf-src/third_party/utf8_range/LICENSE "${FLATPAK_DEST}/share/licenses/${FLATPAK_ID}/utf8_range/LICENSE"
+      - install -Dm644 ../_deps/abseil-cpp-src/LICENSE "${FLATPAK_DEST}/share/licenses/${FLATPAK_ID}/abseil-cpp/LICENSE"
       - install -Dm644 ../_deps/libusb-src/COPYING "${FLATPAK_DEST}/share/licenses/${FLATPAK_ID}/libusb/COPYING"
     cleanup:
       - /lib/udev
     sources:
       - type: git
         url: https://github.com/raspberrypi/rpi-imager.git
-        tag: v2.0.12
-        commit: 84b03d96cd4c390ebe475a4b5db5735e5535e9a6
+        tag: v2.1.0
+        commit: 59702384339f6096b9b84c98935384564a705fd1
         disable-submodules: true
         x-checker-data:
           type: git
@@ -115,8 +125,8 @@ modules:
       # Pre-populate zlib dependency - use specific commit hash
       - type: git
         url: https://github.com/madler/zlib.git
-        commit: da607da739fa6047df13e66a2af6b8bec7c2a498
-        tag: v1.3.2
+        commit: 99623ef7097352da7993ba614161fd6a311e046e
+        tag: v1.4
         dest: src/_deps/zlib-src
 
       # Pre-populate bzip2 dependency
@@ -129,15 +139,15 @@ modules:
       # Pre-populate libarchive dependency
       - type: git
         url: https://github.com/libarchive/libarchive.git
-        tag: v3.8.7
-        commit: ded82291ab41d5e355831b96b0e1ff49e24d8939
+        tag: v3.8.11
+        commit: 03036ffa409a2aa1c5bbad35be2202641a040fda
         dest: src/_deps/libarchive-src
 
       # Pre-populate curl dependency
       - type: git
         url: https://github.com/curl/curl.git
-        tag: curl-8_20_0
-        commit: a05f34973e6c4bb629d018f7cb51487be1c904d8
+        tag: curl-8_23_0
+        commit: 3163ec065643ba20709f190111f42c3e1fe95273
         dest: src/_deps/curl-src
 
       # Pre-populate libusb dependency
@@ -146,3 +156,18 @@ modules:
         tag: v1.0.30
         commit: 87a55632db62c9bdc58cd31d3ccfa673f1bb017f
         dest: src/_deps/libusb-src
+
+      # Required by the privileged I/O abstraction, even without the pkexec helper.
+      - type: git
+        url: https://github.com/protocolbuffers/protobuf.git
+        tag: v36.2
+        commit: 2c74169b34066ceb8ddb6b882fcb3fb32d737a55
+        dest: src/_deps/protobuf-src
+        disable-submodules: true
+
+      - type: git
+        url: https://github.com/abseil/abseil-cpp.git
+        tag: '20250512.1'
+        commit: 76bb24329e8bf5f39704eb10d21b9a80befa7c81
+        dest: src/_deps/abseil-cpp-src
+        disable-submodules: true
